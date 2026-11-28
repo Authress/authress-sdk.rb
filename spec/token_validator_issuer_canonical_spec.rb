@@ -14,9 +14,11 @@ describe AuthressSdk::TokenVerifier do
       "x": Base64.urlsafe_encode64(signing_key.verify_key.to_bytes, padding: false)
     }
 
-    def verify_outcome(signing_key, public_jwk, customDomain, issuer_path, sub, userinfo = '')
+    def verify_outcome(signing_key, public_jwk, customDomain, issuer_path, sub, userinfo = '', client_id_claim = :sub)
       issuer = "https://#{userinfo}#{customDomain}#{issuer_path}"
-      token = JWT.encode({ 'iss' => issuer, 'sub' => sub, 'exp' => Time.now.to_i + 3600 }, signing_key, 'EdDSA', { kid: 'kid-case' })
+      payload = { 'iss' => issuer, 'sub' => sub, 'exp' => Time.now.to_i + 3600 }
+      payload['client_id'] = client_id_claim == :sub ? sub : client_id_claim unless client_id_claim.nil?
+      token = JWT.encode(payload, signing_key, 'EdDSA', { kid: 'kid-case' })
 
       verifier = AuthressSdk::TokenVerifier.new()
       allow(verifier).to receive(:get_key_uncached) { JWT::JWK.new(public_jwk) }
@@ -29,34 +31,31 @@ describe AuthressSdk::TokenVerifier do
     end
 
     [
-      ['service client token with its own sub', "/v1/clients/#{clientId}", clientId, :accepted],
-      ['service client token claiming another sub', "/v1/clients/#{clientId}", 'user_alice', :rejected],
-      ['issuer with no path', '', 'user_alice', :accepted],
-      ['issuer with an arbitrary non-client path', '/tenant/custom', 'user_alice', :accepted],
-      ['service client with trailing slash and its own sub', "/v1/clients/#{clientId}/", clientId, :accepted],
-      ['service client with trailing slash claiming another sub', "/v1/clients/#{clientId}/", 'user_alice', :rejected],
-      ['trailing dot segment hides the client id', "/v1/clients/#{clientId}/.", 'user_alice', :rejected],
-      ['dot segment inside the path', "/v1/./clients/#{clientId}", clientId, :rejected],
-      ['parent segment redirects the client id after the sub match', "/v1/clients/user_alice/../#{clientId}", 'user_alice', :rejected],
-      ['parent segment moves the path out of the clients prefix', "/v1/x/../clients/#{clientId}", 'user_alice', :rejected],
-      ['percent-encoded dot segment', "/v1/clients/#{clientId}/%2e", 'user_alice', :rejected],
-      ['backslash treated as a path separator', "/v1/clients/#{clientId}\\.", 'user_alice', :rejected],
-      ['query appended to the issuer swallows the jwks path', '/v1/clients/user_alice?', 'user_alice', :rejected],
-      ['fragment appended to the issuer swallows the jwks path', "/v1/clients/#{clientId}#", clientId, :rejected],
-      ['issuer with a deep non-client path', '/a/b/c/d', 'user_alice', :accepted],
-      ['issuer with a version-like dotted segment', '/v1.0/tenants/acme', 'user_alice', :accepted],
-      ['issuer with deep path and trailing slash', '/a/b/c/', 'user_alice', :accepted],
-      ['client path nested below another prefix is not a service client issuer', "/tenant/v1/clients/#{clientId}", 'user_alice', :accepted],
-      ['client path with extra segment is not a service client issuer', "/v1/clients/#{clientId}/extra", 'user_alice', :accepted],
-      ['empty segment in a non-client path', '/tenant//custom', 'user_alice', :rejected],
-      ['double trailing slash', "/v1/clients/#{clientId}//", 'user_alice', :rejected],
-      ['trailing newline', "/v1/clients/#{clientId}\n", 'user_alice', :rejected],
-      ['percent-encoded slash in a segment', '/tenant/a%2Fb', 'user_alice', :rejected],
-      ['percent-encoded backslash in a segment', '/tenant/a%5cb', 'user_alice', :rejected],
-      ['parent segment in a non-client path', '/a/b/../c', 'user_alice', :rejected]
-    ].each do |label, issuer_path, sub, expected|
+      ['issuer with no path', '', 'user_alice', :sub, :accepted],
+      ['issuer with only a trailing slash', '/', 'user_alice', :sub, :accepted],
+      ['service client token with its own sub', "/v1/clients/#{clientId}", clientId, :sub, :accepted],
+      ['service client with trailing slash and its own sub', "/v1/clients/#{clientId}/", clientId, :sub, :accepted],
+      ['service client with trailing parts after the client id and its own sub', "/v1/clients/#{clientId}/extra", clientId, :sub, :accepted],
+      ['service client token claiming another sub', "/v1/clients/#{clientId}", 'user_alice', clientId, :rejected],
+      ['service client token claiming another sub and client_id', "/v1/clients/#{clientId}", 'user_alice', :sub, :rejected],
+      ['service client token with a different client_id', "/v1/clients/#{clientId}", clientId, 'client_other', :rejected],
+      ['service client token without a client_id', "/v1/clients/#{clientId}", clientId, nil, :rejected],
+      ['service client with trailing parts claiming another sub', "/v1/clients/#{clientId}/extra", 'user_alice', :sub, :rejected],
+      ['uppercase version segment', "/V1/clients/#{clientId}", 'user_alice', :sub, :rejected],
+      ['uppercase clients segment', "/v1/Clients/#{clientId}", 'user_alice', :sub, :rejected],
+      ['other version segment', "/v10/clients/#{clientId}", 'user_alice', :sub, :rejected],
+      ['issuer with an arbitrary non-client path', '/tenant/custom', 'user_alice', :sub, :rejected],
+      ['client path nested below another prefix', "/tenant/v1/clients/#{clientId}", 'user_alice', :sub, :rejected],
+      ['empty client id', '/v1/clients/', '', :sub, :rejected],
+      ['empty client id followed by more path', "/v1/clients//#{clientId}", clientId, :sub, :rejected],
+      ['dot segment as the client id', '/v1/clients/.', '.', :sub, :rejected],
+      ['parent segment as the client id', '/v1/clients/..', '..', :sub, :rejected],
+      ['double slash before the client path', "//v1/clients/#{clientId}", clientId, :sub, :rejected],
+      ['double trailing slash on the top level issuer', '//', 'user_alice', :sub, :rejected],
+      ['query appended to the top level issuer', '?', 'user_alice', :sub, :rejected]
+    ].each do |label, issuer_path, sub, client_id_claim, expected|
       it label do
-        outcome, verifier = verify_outcome(signing_key, public_jwk, customDomain, issuer_path, sub)
+        outcome, verifier = verify_outcome(signing_key, public_jwk, customDomain, issuer_path, sub, '', client_id_claim)
         expect(outcome).to eq(expected)
         expect(verifier).not_to have_received(:get_key_uncached) if expected == :rejected
       end
@@ -68,10 +67,22 @@ describe AuthressSdk::TokenVerifier do
       expect(verifier).not_to have_received(:get_key_uncached)
     end
 
-    it 'requests the jwks from the client path for a trailing slash issuer with its own sub' do
-      outcome, verifier = verify_outcome(signing_key, public_jwk, customDomain, "/v1/clients/#{clientId}/", clientId)
+    it 'requests the jwks from the top level issuer for a top level issuer' do
+      outcome, verifier = verify_outcome(signing_key, public_jwk, customDomain, '/', 'user_alice')
+      expect(outcome).to eq(:accepted)
+      expect(verifier).to have_received(:get_key_uncached).with("https://#{customDomain}/.well-known/openid-configuration/jwks", 'kid-case')
+    end
+
+    it 'requests the jwks from the client path and never from trailing parts of the issuer' do
+      outcome, verifier = verify_outcome(signing_key, public_jwk, customDomain, "/v1/clients/#{clientId}/extra/", clientId)
       expect(outcome).to eq(:accepted)
       expect(verifier).to have_received(:get_key_uncached).with("https://#{customDomain}/v1/clients/#{clientId}/.well-known/openid-configuration/jwks", 'kid-case')
+    end
+
+    it 'requests the jwks with the client id url encoded so that encoded client ids cannot resolve to a different client' do
+      outcome, verifier = verify_outcome(signing_key, public_jwk, customDomain, '/v1/clients/%63lient_abc', '%63lient_abc')
+      expect(outcome).to eq(:accepted)
+      expect(verifier).to have_received(:get_key_uncached).with("https://#{customDomain}/v1/clients/%2563lient_abc/.well-known/openid-configuration/jwks", 'kid-case')
     end
   end
 end
