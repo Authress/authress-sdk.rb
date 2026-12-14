@@ -70,19 +70,21 @@ describe 'PQC phase 0 characterization of service client signing in the unmodifi
   it '[will change in phase 1] raises NoMethodError on the second get_token call because the cached Hash is read with .token' do
     provider = AuthressSdk::ServiceClientTokenProvider.new(signable_access_key, fixtures['customDomain'])
     provider.get_token()
-    expect(error_of { provider.get_token() }).to eq("NoMethodError: undefined method `token' for an instance of Hash")
+    expect { provider.get_token() }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:token) }
   end
 
   describe 'a malformed service client access key' do
-    missing_exception_method = "NoMethodError: undefined method `Exception' for an instance of AuthressSdk::ServiceClientTokenProvider"
     {
-      '[will change in phase 1] without the private key segment raises NoMethodError for the nonexistent Exception method' => ['sc_fixture.sc-ed-1.acc_fixture', missing_exception_method],
-      '[will change in phase 1] that is an empty string raises NoMethodError for the nonexistent Exception method' => ['', missing_exception_method],
-      'with a private key segment that is not a pkcs8 key raises the OpenSSL parse error' => ['sc_fixture.sc-ed-1.acc_fixture.bm90LWEta2V5', 'OpenSSL::PKey::PKeyError: Could not parse PKey']
-    }.each do |label, (access_key, expected_error)|
+      '[will change in phase 1] without the private key segment raises NoMethodError for the nonexistent Exception method' => 'sc_fixture.sc-ed-1.acc_fixture',
+      '[will change in phase 1] that is an empty string raises NoMethodError for the nonexistent Exception method' => ''
+    }.each do |label, access_key|
       it label do
-        expect(error_of { AuthressSdk::ServiceClientTokenProvider.new(access_key, fixtures['customDomain']).get_token() }).to eq(expected_error)
+        expect { AuthressSdk::ServiceClientTokenProvider.new(access_key, fixtures['customDomain']).get_token() }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:Exception) }
       end
+    end
+
+    it 'with a private key segment that is not a pkcs8 key raises the OpenSSL parse error' do
+      expect(error_of { AuthressSdk::ServiceClientTokenProvider.new('sc_fixture.sc-ed-1.acc_fixture.bm90LWEta2V5', fixtures['customDomain']).get_token() }).to eq('OpenSSL::PKey::PKeyError: Could not parse PKey')
     end
   end
 end
