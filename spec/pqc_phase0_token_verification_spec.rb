@@ -104,10 +104,10 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'headerAlgDiffersFromJwkAlg' => PQC_MISMATCHED_ALGORITHM,
       'headerAlgRS256ForRS512Key' => pqc_unsupported('RS512', 'RSA'),
       'algNoneUnsigned' => PQC_MISMATCHED_ALGORITHM,
-      'validES384' => pqc_unsupported('ES384', 'EC'),
-      'validES512' => pqc_unsupported('ES512', 'EC'),
-      'validES384WhenJwkHasNoAlg' => pqc_unsupported(nil, 'EC'),
-      'validES512WhenJwkHasNoAlg' => pqc_unsupported(nil, 'EC'),
+      'validES384' => PQC_ACCEPTED_USER,
+      'validES512' => PQC_ACCEPTED_USER,
+      'validES384WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
+      'validES512WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
       'validMlDsa65' => pqc_unsupported('ML-DSA-65', 'AKP'),
       'validMlDsa87' => pqc_unsupported('ML-DSA-87', 'AKP'),
       'validRS512With1024BitKey' => pqc_unsupported('RS512', 'RSA'),
@@ -120,7 +120,7 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
     defects = %w[
       validRS512With2048BitKey validRS512With4096BitKey validRS256With2048BitKey validMlDsa44
       validRS512WhenJwkHasNoAlg headerAlgRS256ForRS512Key
-      validES384 validES512 validES384WhenJwkHasNoAlg validES512WhenJwkHasNoAlg validMlDsa65 validMlDsa87
+      validMlDsa65 validMlDsa87
       validRS512With3072BitKey validRS512With8192BitKey validRS256With3072BitKey
     ]
 
@@ -220,6 +220,24 @@ describe 'TokenVerifier JWKS entries other than the kid match' do
 
   it 'rejects a JWKS body that is not JSON as unauthorized' do
     expect(outcome_with_jwks_body('<html>')).to eq('rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: The JWKS could not be read')
+  end
+
+  it 'rejects an EC key whose declared alg does not match its curve as unsupported' do
+    es384_jwk = PQC_FIXTURES['jwks']['jwksEcWithAlg']['keys'].find { |key| key['kid'] == 'es384-1' }
+    PQC_FIXTURES['jwksUrls'].each_value do |url|
+      Typhoeus.stub(url).and_return(Typhoeus::Response.new(code: 200, body: JSON.generate({ keys: [es384_jwk.merge('alg' => 'ES512')] })))
+    end
+    expect { AuthressSdk::TokenVerifier.new().verify_token(PQC_FIXTURES['customDomain'], PQC_FIXTURES['tokens']['validES384']['token']) }
+      .to raise_error(AuthressSdk::TokenVerifier::UnsupportedAlgorithmError, "Unauthorized: Unsupported algorithm 'ES512' for key type 'EC'")
+  end
+
+  it 'rejects a P-256 key without an alg as unsupported because P-256 has no default' do
+    es256_jwk = PQC_FIXTURES['jwks']['jwksAllWithAlg']['keys'].find { |key| key['kid'] == 'es256-1' }.reject { |name, _| name == 'alg' }
+    PQC_FIXTURES['jwksUrls'].each_value do |url|
+      Typhoeus.stub(url).and_return(Typhoeus::Response.new(code: 200, body: JSON.generate({ keys: [es256_jwk] })))
+    end
+    expect { AuthressSdk::TokenVerifier.new().verify_token(PQC_FIXTURES['customDomain'], PQC_FIXTURES['tokens']['validES256']['token']) }
+      .to raise_error(AuthressSdk::TokenVerifier::UnsupportedAlgorithmError) { |error| expect(error.algorithm).to be_nil }
   end
 
   it 'exposes the resolved algorithm on the unsupported algorithm error' do

@@ -68,7 +68,7 @@ module AuthressSdk
       rawJwk = get_public_key(jwkKeyListUrl, kid)
 
       algorithm = TokenVerifier.resolve_algorithm(rawJwk)
-      if KEY_TYPE_OF_SUPPORTED_ALGORITHM[algorithm].nil? || KEY_TYPE_OF_SUPPORTED_ALGORITHM[algorithm] != rawJwk['kty']
+      unless TokenVerifier.supported?(algorithm, rawJwk)
         raise UnsupportedAlgorithmError.new(algorithm, rawJwk['kty'])
       end
 
@@ -82,14 +82,26 @@ module AuthressSdk
       end
     end
 
-    KEY_TYPE_OF_SUPPORTED_ALGORITHM = { 'EdDSA' => 'OKP' }.freeze
+    KEY_OF_SUPPORTED_ALGORITHM = {
+      'EdDSA' => { 'kty' => 'OKP', 'crv' => 'Ed25519' },
+      'ES384' => { 'kty' => 'EC', 'crv' => 'P-384' },
+      'ES512' => { 'kty' => 'EC', 'crv' => 'P-521' }
+    }.freeze
 
     # The algorithm always comes from the JWK, the token header never selects it. A JWK without an alg uses the Authress default for its key type.
     def self.resolve_algorithm(rawJwk)
       return rawJwk['alg'] if rawJwk['alg'].is_a?(String) && !rawJwk['alg'].empty?
       return 'EdDSA' if rawJwk['kty'] == 'OKP' && rawJwk['crv'] == 'Ed25519'
       return 'RS512' if rawJwk['kty'] == 'RSA'
+      # P-256 has no default, ES256 is not verified.
+      return 'ES384' if rawJwk['kty'] == 'EC' && rawJwk['crv'] == 'P-384'
+      return 'ES512' if rawJwk['kty'] == 'EC' && rawJwk['crv'] == 'P-521'
       nil
+    end
+
+    def self.supported?(algorithm, rawJwk)
+      expected = KEY_OF_SUPPORTED_ALGORITHM[algorithm]
+      !expected.nil? && expected['kty'] == rawJwk['kty'] && expected['crv'] == rawJwk['crv']
     end
 
     def get_public_key(jwkKeyListUrl, kid)
