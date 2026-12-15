@@ -65,16 +65,31 @@ module AuthressSdk
         jwkKeyListUrl = "#{serviceClientIssuerPrefix}#{ERB::Util.url_encode(clientId)}/.well-known/openid-configuration/jwks"
       end
 
-      jwkObject = get_public_key(jwkKeyListUrl, kid)
-      jwk = jwkObject.verify_key()
+      rawJwk = get_public_key(jwkKeyListUrl, kid)
+
+      algorithm = TokenVerifier.resolve_algorithm(rawJwk)
+      if KEY_TYPE_OF_SUPPORTED_ALGORITHM[algorithm].nil? || KEY_TYPE_OF_SUPPORTED_ALGORITHM[algorithm] != rawJwk['kty']
+        raise UnsupportedAlgorithmError.new(algorithm, rawJwk['kty'])
+      end
 
       begin
+        jwk = JWT::JWK.new(rawJwk).verify_key()
         # https://github.com/jwt/ruby-jwt?tab=readme-ov-file
-        decodedResult = JWT.decode(authenticationToken, jwk, true, { algorithm: 'EdDSA' })
+        decodedResult = JWT.decode(authenticationToken, jwk, true, { algorithm: algorithm })
         return decodedResult[0]
       rescue Exception => e
         raise TokenVerificationError.new("Unauthorized: Token is invalid - #{e}")
       end
+    end
+
+    KEY_TYPE_OF_SUPPORTED_ALGORITHM = { 'EdDSA' => 'OKP' }.freeze
+
+    # The algorithm always comes from the JWK, the token header never selects it. A JWK without an alg uses the Authress default for its key type.
+    def self.resolve_algorithm(rawJwk)
+      return rawJwk['alg'] if rawJwk['alg'].is_a?(String) && !rawJwk['alg'].empty?
+      return 'EdDSA' if rawJwk['kty'] == 'OKP' && rawJwk['crv'] == 'Ed25519'
+      return 'RS512' if rawJwk['kty'] == 'RSA'
+      nil
     end
 
     def get_public_key(jwkKeyListUrl, kid)
@@ -99,9 +114,15 @@ module AuthressSdk
         raise TokenVerificationError.new("Unauthorized: Failed to fetch jwks from: #{jwkKeyListUrl}")
       end
 
-      jwks = JWT::JWK::Set.new(JSON.parse(response.body))
+      begin
+        jwks = JSON.parse(response.body)
+      rescue JSON::ParserError
+        raise TokenVerificationError.new("Unauthorized: The JWKS could not be read")
+      end
 
-      key = jwks.find{|key| key[:kid] == kid }
+      keys = jwks.is_a?(Hash) && jwks['keys'].is_a?(Array) ? jwks['keys'] : []
+      # Authress adds new key types to the JWKS over time, so only the entry matching the kid is ever interpreted.
+      key = keys.find { |entry| entry.is_a?(Hash) && entry['kid'].is_a?(String) && entry['kid'] == kid }
       if key
         return key
       end
@@ -114,6 +135,16 @@ module AuthressSdk
       def initialize(msg)
         @error_reason = msg
         super(msg)
+      end
+    end
+
+    # The token was signed by a key whose algorithm this SDK version does not verify, so the caller must be treated as Unauthorized.
+    # Upgrading the SDK adds support for newer algorithms published in the Authress JWKS.
+    class UnsupportedAlgorithmError < TokenVerificationError
+      attr_reader :algorithm
+      def initialize(algorithm, key_type)
+        @algorithm = algorithm
+        super("Unauthorized: Unsupported algorithm '#{algorithm || '(none)'}' for key type '#{key_type || '(none)'}'")
       end
     end
 

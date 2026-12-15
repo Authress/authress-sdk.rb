@@ -7,6 +7,10 @@ PQC_FIXTURES = JSON.parse(File.read(File.join(__dir__, 'fixtures', 'pqc-fixtures
 PQC_MISMATCHED_ALGORITHM = 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: Token is invalid - Expected a different algorithm'.freeze
 PQC_ACCEPTED_USER = 'accepted sub=user_fixture'.freeze
 
+def pqc_unsupported(algorithm, key_type)
+  "rejected AuthressSdk::TokenVerifier::UnsupportedAlgorithmError: Unauthorized: Unsupported algorithm '#{algorithm || '(none)'}' for key type '#{key_type}'"
+end
+
 def pqc_outcome_of_verification(variant_name, token)
   jwks_body = JSON.generate(PQC_FIXTURES['jwks'].fetch(variant_name))
   PQC_FIXTURES['jwksUrls'].each_value do |url|
@@ -82,13 +86,13 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
   describe 'account tokens through TokenVerifier#verify_token with the named jwks served over stubbed http' do
     expected_outcomes = {
       'validEdDSA' => PQC_ACCEPTED_USER,
-      'validRS512With2048BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validRS512With4096BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validRS256With2048BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validES256' => PQC_MISMATCHED_ALGORITHM,
-      'validMlDsa44' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: KID was not found in the list of valid JWKs: mldsa44-1',
+      'validRS512With2048BitKey' => pqc_unsupported('RS512', 'RSA'),
+      'validRS512With4096BitKey' => pqc_unsupported('RS512', 'RSA'),
+      'validRS256With2048BitKey' => pqc_unsupported('RS256', 'RSA'),
+      'validES256' => pqc_unsupported('ES256', 'EC'),
+      'validMlDsa44' => pqc_unsupported('ML-DSA-44', 'AKP'),
       'validEdDSAWhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
-      'validRS512WhenJwkHasNoAlg' => PQC_MISMATCHED_ALGORITHM,
+      'validRS512WhenJwkHasNoAlg' => pqc_unsupported('RS512', 'RSA'),
       'validEdDSAWithAkpKeyInJwks' => PQC_ACCEPTED_USER,
       'validEdDSAWithUnknownKeyTypeInJwks' => PQC_ACCEPTED_USER,
       'validEdDSAWithNonStringJwkMembers' => PQC_ACCEPTED_USER,
@@ -98,24 +102,24 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'expired' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: Token is invalid - Signature has expired',
       'wrongIssuer' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: Issuer does not match',
       'headerAlgDiffersFromJwkAlg' => PQC_MISMATCHED_ALGORITHM,
-      'headerAlgRS256ForRS512Key' => PQC_MISMATCHED_ALGORITHM,
+      'headerAlgRS256ForRS512Key' => pqc_unsupported('RS512', 'RSA'),
       'algNoneUnsigned' => PQC_MISMATCHED_ALGORITHM,
-      'validES384' => PQC_MISMATCHED_ALGORITHM,
-      'validES512' => PQC_MISMATCHED_ALGORITHM,
-      'validES384WhenJwkHasNoAlg' => PQC_MISMATCHED_ALGORITHM,
-      'validES512WhenJwkHasNoAlg' => PQC_MISMATCHED_ALGORITHM,
-      'validMlDsa65' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: KID was not found in the list of valid JWKs: mldsa65-1',
-      'validMlDsa87' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: KID was not found in the list of valid JWKs: mldsa87-1',
-      'validRS512With1024BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validRS512With3072BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validRS512With8192BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validRS512With8200BitKey' => PQC_MISMATCHED_ALGORITHM,
-      'validRS256With3072BitKey' => PQC_MISMATCHED_ALGORITHM
+      'validES384' => pqc_unsupported('ES384', 'EC'),
+      'validES512' => pqc_unsupported('ES512', 'EC'),
+      'validES384WhenJwkHasNoAlg' => pqc_unsupported(nil, 'EC'),
+      'validES512WhenJwkHasNoAlg' => pqc_unsupported(nil, 'EC'),
+      'validMlDsa65' => pqc_unsupported('ML-DSA-65', 'AKP'),
+      'validMlDsa87' => pqc_unsupported('ML-DSA-87', 'AKP'),
+      'validRS512With1024BitKey' => pqc_unsupported('RS512', 'RSA'),
+      'validRS512With3072BitKey' => pqc_unsupported('RS512', 'RSA'),
+      'validRS512With8192BitKey' => pqc_unsupported('RS512', 'RSA'),
+      'validRS512With8200BitKey' => pqc_unsupported('RS512', 'RSA'),
+      'validRS256With3072BitKey' => pqc_unsupported('RS256', 'RSA')
     }
 
     defects = %w[
-      validRS512With2048BitKey validRS512With4096BitKey validRS256With2048BitKey validES256 validMlDsa44
-      validRS512WhenJwkHasNoAlg headerAlgDiffersFromJwkAlg headerAlgRS256ForRS512Key
+      validRS512With2048BitKey validRS512With4096BitKey validRS256With2048BitKey validMlDsa44
+      validRS512WhenJwkHasNoAlg headerAlgRS256ForRS512Key
       validES384 validES512 validES384WhenJwkHasNoAlg validES512WhenJwkHasNoAlg validMlDsa65 validMlDsa87
       validRS512With3072BitKey validRS512With8192BitKey validRS256With3072BitKey
     ]
@@ -175,5 +179,54 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
         expect(pqc_outcome_of_jwk_set(variant_name)).to eq(expected_outcomes.fetch(variant_name))
       end
     end
+  end
+end
+
+describe 'TokenVerifier JWKS entries other than the kid match' do
+  eddsa_jwk = PQC_FIXTURES['jwks']['jwksAllWithAlg']['keys'].find { |key| key['kid'] == 'ed-1' }
+
+  def outcome_with_jwks_body(body)
+    PQC_FIXTURES['jwksUrls'].each_value do |url|
+      Typhoeus.stub(url).and_return(Typhoeus::Response.new(code: 200, body: body))
+    end
+    claims = AuthressSdk::TokenVerifier.new().verify_token(PQC_FIXTURES['customDomain'], PQC_FIXTURES['tokens']['validEdDSA']['token'])
+    "accepted sub=#{claims['sub']}"
+  rescue StandardError => e
+    "rejected #{e.class}: #{e.message}"
+  end
+
+  before { Typhoeus::Config.block_connection = true }
+  after do
+    Typhoeus::Expectation.clear
+    Typhoeus::Config.block_connection = false
+  end
+
+  it 'ignores entries that are null, not objects, or have a non string kid' do
+    body = JSON.generate({ keys: [nil, 'not-a-key', { kid: ['ed-1'], kty: 'OKP' }, eddsa_jwk] })
+    expect(outcome_with_jwks_body(body)).to eq(PQC_ACCEPTED_USER)
+  end
+
+  it 'rejects a matching key whose declared alg does not fit its key type as unsupported' do
+    expect(outcome_with_jwks_body(JSON.generate({ keys: [eddsa_jwk.merge('alg' => 'RS512')] }))).to eq(pqc_unsupported('RS512', 'OKP'))
+  end
+
+  it 'rejects a matching key with an unknown key type and no alg as unsupported' do
+    expect(outcome_with_jwks_body(JSON.generate({ keys: [{ kid: 'ed-1', kty: 'XYZ' }] }))).to eq(pqc_unsupported(nil, 'XYZ'))
+  end
+
+  it 'treats a JWKS response without a keys array as the key not being found' do
+    expect(outcome_with_jwks_body(JSON.generate({ keys: 'nope' }))).to eq('rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: KID was not found in the list of valid JWKs: ed-1')
+  end
+
+  it 'rejects a JWKS body that is not JSON as unauthorized' do
+    expect(outcome_with_jwks_body('<html>')).to eq('rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: The JWKS could not be read')
+  end
+
+  it 'exposes the resolved algorithm on the unsupported algorithm error' do
+    PQC_FIXTURES['jwksUrls'].each_value do |url|
+      Typhoeus.stub(url).and_return(Typhoeus::Response.new(code: 200, body: JSON.generate(PQC_FIXTURES['jwks']['jwksAllWithAlg'])))
+    end
+    expect { AuthressSdk::TokenVerifier.new().verify_token(PQC_FIXTURES['customDomain'], PQC_FIXTURES['tokens']['validES256']['token']) }
+      .to raise_error(AuthressSdk::TokenVerifier::UnsupportedAlgorithmError) { |error| expect(error.algorithm).to eq('ES256') }
   end
 end
