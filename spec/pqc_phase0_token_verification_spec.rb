@@ -86,13 +86,13 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
   describe 'account tokens through TokenVerifier#verify_token with the named jwks served over stubbed http' do
     expected_outcomes = {
       'validEdDSA' => PQC_ACCEPTED_USER,
-      'validRS512With2048BitKey' => pqc_unsupported('RS512', 'RSA'),
-      'validRS512With4096BitKey' => pqc_unsupported('RS512', 'RSA'),
-      'validRS256With2048BitKey' => pqc_unsupported('RS256', 'RSA'),
+      'validRS512With2048BitKey' => PQC_ACCEPTED_USER,
+      'validRS512With4096BitKey' => PQC_ACCEPTED_USER,
+      'validRS256With2048BitKey' => PQC_ACCEPTED_USER,
       'validES256' => pqc_unsupported('ES256', 'EC'),
       'validMlDsa44' => pqc_unsupported('ML-DSA-44', 'AKP'),
       'validEdDSAWhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
-      'validRS512WhenJwkHasNoAlg' => pqc_unsupported('RS512', 'RSA'),
+      'validRS512WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
       'validEdDSAWithAkpKeyInJwks' => PQC_ACCEPTED_USER,
       'validEdDSAWithUnknownKeyTypeInJwks' => PQC_ACCEPTED_USER,
       'validEdDSAWithNonStringJwkMembers' => PQC_ACCEPTED_USER,
@@ -102,7 +102,7 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'expired' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: Token is invalid - Signature has expired',
       'wrongIssuer' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: Issuer does not match',
       'headerAlgDiffersFromJwkAlg' => PQC_MISMATCHED_ALGORITHM,
-      'headerAlgRS256ForRS512Key' => pqc_unsupported('RS512', 'RSA'),
+      'headerAlgRS256ForRS512Key' => PQC_MISMATCHED_ALGORITHM,
       'algNoneUnsigned' => PQC_MISMATCHED_ALGORITHM,
       'validES384' => PQC_ACCEPTED_USER,
       'validES512' => PQC_ACCEPTED_USER,
@@ -110,19 +110,14 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'validES512WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
       'validMlDsa65' => pqc_unsupported('ML-DSA-65', 'AKP'),
       'validMlDsa87' => pqc_unsupported('ML-DSA-87', 'AKP'),
-      'validRS512With1024BitKey' => pqc_unsupported('RS512', 'RSA'),
-      'validRS512With3072BitKey' => pqc_unsupported('RS512', 'RSA'),
-      'validRS512With8192BitKey' => pqc_unsupported('RS512', 'RSA'),
-      'validRS512With8200BitKey' => pqc_unsupported('RS512', 'RSA'),
-      'validRS256With3072BitKey' => pqc_unsupported('RS256', 'RSA')
+      'validRS512With1024BitKey' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: RSA key size 1024 bits is outside 2048 to 8192',
+      'validRS512With3072BitKey' => PQC_ACCEPTED_USER,
+      'validRS512With8192BitKey' => PQC_ACCEPTED_USER,
+      'validRS512With8200BitKey' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: RSA key size 8200 bits is outside 2048 to 8192',
+      'validRS256With3072BitKey' => PQC_ACCEPTED_USER
     }
 
-    defects = %w[
-      validRS512With2048BitKey validRS512With4096BitKey validRS256With2048BitKey validMlDsa44
-      validRS512WhenJwkHasNoAlg headerAlgRS256ForRS512Key
-      validMlDsa65 validMlDsa87
-      validRS512With3072BitKey validRS512With8192BitKey validRS256With3072BitKey
-    ]
+    defects = %w[validMlDsa44 validMlDsa65 validMlDsa87]
 
     PQC_FIXTURES['tokens'].each do |name, entry|
       it pqc_description(name, defects) do

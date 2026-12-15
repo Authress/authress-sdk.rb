@@ -72,6 +72,13 @@ module AuthressSdk
         raise UnsupportedAlgorithmError.new(algorithm, rawJwk['kty'])
       end
 
+      if rawJwk['kty'] == 'RSA'
+        modulusBits = TokenVerifier.rsa_modulus_bits(rawJwk)
+        if modulusBits < MINIMUM_RSA_MODULUS_BITS || modulusBits > MAXIMUM_RSA_MODULUS_BITS
+          raise TokenVerificationError.new("Unauthorized: RSA key size #{modulusBits} bits is outside #{MINIMUM_RSA_MODULUS_BITS} to #{MAXIMUM_RSA_MODULUS_BITS}")
+        end
+      end
+
       begin
         jwk = JWT::JWK.new(rawJwk).verify_key()
         # https://github.com/jwt/ruby-jwt?tab=readme-ov-file
@@ -82,8 +89,13 @@ module AuthressSdk
       end
     end
 
+    MINIMUM_RSA_MODULUS_BITS = 2048
+    MAXIMUM_RSA_MODULUS_BITS = 8192
+
     KEY_OF_SUPPORTED_ALGORITHM = {
       'EdDSA' => { 'kty' => 'OKP', 'crv' => 'Ed25519' },
+      'RS256' => { 'kty' => 'RSA', 'crv' => nil },
+      'RS512' => { 'kty' => 'RSA', 'crv' => nil },
       'ES384' => { 'kty' => 'EC', 'crv' => 'P-384' },
       'ES512' => { 'kty' => 'EC', 'crv' => 'P-521' }
     }.freeze
@@ -97,6 +109,13 @@ module AuthressSdk
       return 'ES384' if rawJwk['kty'] == 'EC' && rawJwk['crv'] == 'P-384'
       return 'ES512' if rawJwk['kty'] == 'EC' && rawJwk['crv'] == 'P-521'
       nil
+    end
+
+    def self.rsa_modulus_bits(rawJwk)
+      return 0 unless rawJwk['n'].is_a?(String)
+      Base64.urlsafe_decode64(rawJwk['n'] + '=' * (-rawJwk['n'].length % 4)).unpack1('H*').to_i(16).bit_length
+    rescue ArgumentError
+      0
     end
 
     def self.supported?(algorithm, rawJwk)
