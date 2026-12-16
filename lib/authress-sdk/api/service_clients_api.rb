@@ -291,6 +291,7 @@ module AuthressSdk
     # Create a new access key for the client so that a service can authenticate with Authress as that client. Using the client will allow delegation of permission checking of users.         <br><span class=\"badge badge-outline-secondary\">UPDATE: Authress:ServiceClients/{clientId}/access-keys</span>
     # @param client_id The unique identifier of the client.
     # @param [Hash] opts the optional parameters
+    # @option opts [ClientAccessKey] :client_access_key Optional: upload your own public key and its algorithm; when omitted Authress generates an EdDSA key
     # @return [ClientAccessKey]
     def request_access_key(client_id, opts = {})
       data, _status_code, _headers = request_access_key_with_http_info(client_id, opts)
@@ -301,6 +302,7 @@ module AuthressSdk
     # Create a new access key for the client so that a service can authenticate with Authress as that client. Using the client will allow delegation of permission checking of users.         &lt;br&gt;&lt;span class&#x3D;\&quot;badge badge-outline-secondary\&quot;&gt;UPDATE: Authress:ServiceClients/{clientId}/access-keys&lt;/span&gt;
     # @param client_id The unique identifier of the client.
     # @param [Hash] opts the optional parameters
+    # @option opts [ClientAccessKey] :client_access_key Optional: upload your own public key and its algorithm; when omitted Authress generates an EdDSA key
     # @return [Array<(ClientAccessKey, Integer, Hash)>] ClientAccessKey data, response status code and response headers
     def request_access_key_with_http_info(client_id, opts = {})
       if @authress_client.config[:debugging]
@@ -320,12 +322,14 @@ module AuthressSdk
       header_params = opts[:header_params] || {}
       # HTTP header 'Accept' (if needed)
       header_params['Accept'] = @authress_client.select_header_accept(['application/links+json'])
+      # HTTP header 'Content-Type'
+      header_params['Content-Type'] = @authress_client.select_header_content_type(['application/json']) unless opts[:client_access_key].nil?
 
       # form parameters
       form_params = opts[:form_params] || {}
 
       # http body (model)
-      post_body = opts[:body] 
+      post_body = opts[:body] || @authress_client.object_to_http_body(opts[:client_access_key])
 
       return_type = opts[:return_type] || 'ClientAccessKey' 
 
