@@ -15,6 +15,9 @@ module AuthressSdk
 
     attr_accessor :generation_date
 
+    # The secret returned when Authress generates the key for the client. Only returned on creation.
+    attr_accessor :client_secret
+
     # An encoded access key which contains identifying information for client access token creation. For direct use with the Authress SDKs, not meant to be decoded. Must be saved on created, as it will never be returned from the API ever again. Authress only saved the corresponding public key to verify private access keys.
     attr_accessor :access_key
 
@@ -30,6 +33,7 @@ module AuthressSdk
         :'key_id' => :'keyId',
         :'client_id' => :'clientId',
         :'generation_date' => :'generationDate',
+        :'client_secret' => :'clientSecret',
         :'access_key' => :'accessKey',
         :'public_key' => :'publicKey',
         :'algorithm' => :'algorithm'
@@ -42,6 +46,7 @@ module AuthressSdk
         :'key_id' => :'Object',
         :'client_id' => :'Object',
         :'generation_date' => :'Object',
+        :'client_secret' => :'Object',
         :'access_key' => :'Object',
         :'public_key' => :'Object',
         :'algorithm' => :'Object'
@@ -79,6 +84,10 @@ module AuthressSdk
 
       if attributes.key?(:'generation_date')
         self.generation_date = attributes[:'generation_date']
+      end
+
+      if attributes.key?(:'client_secret')
+        self.client_secret = attributes[:'client_secret']
       end
 
       if attributes.key?(:'access_key')
@@ -120,6 +129,7 @@ module AuthressSdk
           key_id == o.key_id &&
           client_id == o.client_id &&
           generation_date == o.generation_date &&
+          client_secret == o.client_secret &&
           access_key == o.access_key &&
           public_key == o.public_key &&
           algorithm == o.algorithm
@@ -134,7 +144,7 @@ module AuthressSdk
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [key_id, client_id, generation_date, access_key, public_key, algorithm].hash
+      [key_id, client_id, generation_date, client_secret, access_key, public_key, algorithm].hash
     end
 
     # Builds the object from hash
