@@ -18,13 +18,21 @@ module AuthressSdk
     # An encoded access key which contains identifying information for client access token creation. For direct use with the Authress SDKs, not meant to be decoded. Must be saved on created, as it will never be returned from the API ever again. Authress only saved the corresponding public key to verify private access keys.
     attr_accessor :access_key
 
+    # Specify a public key on access key creation to bring your own private key. When left blank, Authress will automatically generate a private and public key pair and then return the private key as part of the request. This property holds the DER-encoded SPKI public key as a base64 string.
+    attr_accessor :public_key
+
+    # The signing algorithm of the key. When specifying a `publicKey` this is optional, when it is not specified it is determined from the key: Ed25519 keys are EdDSA and RSA keys are RS512. Keys that Authress generates are always EdDSA.
+    attr_accessor :algorithm
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
         :'key_id' => :'keyId',
         :'client_id' => :'clientId',
         :'generation_date' => :'generationDate',
-        :'access_key' => :'accessKey'
+        :'access_key' => :'accessKey',
+        :'public_key' => :'publicKey',
+        :'algorithm' => :'algorithm'
       }
     end
 
@@ -34,7 +42,9 @@ module AuthressSdk
         :'key_id' => :'Object',
         :'client_id' => :'Object',
         :'generation_date' => :'Object',
-        :'access_key' => :'Object'
+        :'access_key' => :'Object',
+        :'public_key' => :'Object',
+        :'algorithm' => :'Object'
       }
     end
 
@@ -74,6 +84,14 @@ module AuthressSdk
       if attributes.key?(:'access_key')
         self.access_key = attributes[:'access_key']
       end
+
+      if attributes.key?(:'public_key')
+        self.public_key = attributes[:'public_key']
+      end
+
+      if attributes.key?(:'algorithm')
+        self.algorithm = attributes[:'algorithm']
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -102,7 +120,9 @@ module AuthressSdk
           key_id == o.key_id &&
           client_id == o.client_id &&
           generation_date == o.generation_date &&
-          access_key == o.access_key
+          access_key == o.access_key &&
+          public_key == o.public_key &&
+          algorithm == o.algorithm
     end
 
     # @see the `==` method
@@ -114,7 +134,7 @@ module AuthressSdk
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [key_id, client_id, generation_date, access_key].hash
+      [key_id, client_id, generation_date, access_key, public_key, algorithm].hash
     end
 
     # Builds the object from hash
