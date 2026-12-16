@@ -89,10 +89,22 @@ describe 'PQC phase 0 characterization of service client signing in the unmodifi
     end
   end
 
-  it '[will change in phase 1] raises NoMethodError on the second get_token call because the cached Hash is read with .token' do
-    provider = AuthressSdk::ServiceClientTokenProvider.new(signable_access_key, fixtures['customDomain'])
-    provider.get_token()
-    expect { provider.get_token() }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:token) }
+  describe 'token caching' do
+    it 'returns the cached token while it is more than an hour from expiry' do
+      provider = AuthressSdk::ServiceClientTokenProvider.new(signable_access_key, fixtures['customDomain'])
+      first = provider.get_token()
+      allow(Time).to receive(:now).and_return(fixed_now + 23 * 3600 - 1)
+      expect(provider.get_token()).to eq(first)
+    end
+
+    it 'signs a new token once the cached one is within an hour of expiry' do
+      provider = AuthressSdk::ServiceClientTokenProvider.new(signable_access_key, fixtures['customDomain'])
+      first = provider.get_token()
+      allow(Time).to receive(:now).and_return(fixed_now + 23 * 3600)
+      regenerated = provider.get_token()
+      expect(regenerated).not_to eq(first)
+      expect(decode_segment(regenerated.split('.')[1])['iat']).to eq(fixed_now.to_i + 23 * 3600)
+    end
   end
 
   describe 'a malformed service client access key' do

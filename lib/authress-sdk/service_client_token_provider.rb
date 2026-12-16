@@ -34,8 +34,8 @@ module AuthressSdk
     end
 
     def get_token()
-      if @cachedKeyData && @cachedKeyData.token && Time.now().to_i() + 3600 < @cachedKeyData.expiresAtInSeconds
-        return @cachedKeyData.token
+      if @cachedKeyData && Time.now().to_i() + 3600 < @cachedKeyData[:expiresAtInSeconds]
+        return @cachedKeyData[:token]
       end
 
       accountId = @client_access_key.split('.')[2];
@@ -69,7 +69,7 @@ module AuthressSdk
       private_key = Ed25519::SigningKey.new(OpenSSL::PKey.read(pkcs8Der).raw_private_key)
       
       token = JWT.encode(jwt, private_key, 'EdDSA', { typ: 'at+jwt', alg: 'EdDSA', kid: decodedAccessKey.keyId })
-      @cachedKeyData = { token: token, expires: jwt['exp'] }
+      @cachedKeyData = { token: token, expiresAtInSeconds: jwt[:exp] }
       return token
     end
   end
