@@ -77,6 +77,12 @@ describe 'ClientAccessKey' do
       expect(key.algorithm).to eq('ML-DSA-44')
       expect(key.valid?).to eq(true)
     end
+
+    it 'is valid without client_id, the spec requires no property' do
+      key = AuthressSdk::ClientAccessKey.new(public_key: 'MCowBQYDK2VwAyEA')
+      expect(key.valid?).to eq(true)
+      expect(key.list_invalid_properties).to eq([])
+    end
   end
 
 end
