@@ -109,11 +109,15 @@ describe 'PQC phase 0 characterization of service client signing in the unmodifi
 
   describe 'a malformed service client access key' do
     {
-      '[will change in phase 1] without the private key segment raises NoMethodError for the nonexistent Exception method' => 'sc_fixture.sc-ed-1.acc_fixture',
-      '[will change in phase 1] that is an empty string raises NoMethodError for the nonexistent Exception method' => ''
+      'without the private key segment' => 'sc_fixture.sc-ed-1.acc_fixture',
+      'that is an empty string' => '',
+      'that is nil' => nil,
+      'with an empty private key segment' => 'sc_fixture.sc-ed-1.acc_fixture.',
+      'with a fifth segment' => 'sc_fixture.sc-ed-1.acc_fixture.key.extra'
     }.each do |label, access_key|
-      it label do
-        expect { AuthressSdk::ServiceClientTokenProvider.new(access_key, fixtures['customDomain']).get_token() }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:Exception) }
+      it "#{label} raises ArgumentError naming the expected format" do
+        expect { AuthressSdk::ServiceClientTokenProvider.new(access_key, fixtures['customDomain']).get_token() }
+          .to raise_error(ArgumentError, 'Invalid Service Client Access Key, expected the format clientId.keyId.accountId.privateKey')
       end
     end
 

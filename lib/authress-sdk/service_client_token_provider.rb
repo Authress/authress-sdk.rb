@@ -38,6 +38,10 @@ module AuthressSdk
         return @cachedKeyData[:token]
       end
 
+      if @client_access_key.nil? || @client_access_key.split('.').length != 4
+        raise ArgumentError, 'Invalid Service Client Access Key, expected the format clientId.keyId.accountId.privateKey'
+      end
+
       accountId = @client_access_key.split('.')[2];
       decodedAccessKeyHash = {
         clientId: @client_access_key.split('.')[0],
@@ -58,10 +62,6 @@ module AuthressSdk
         exp: now + 60 * 60 * 24,
         scope: 'openid'
       }
-
-      if decodedAccessKey.privateKey.nil?
-        raise Exception("Invalid Service Client Access Key")
-      end
 
       # Authress issues the key segment as standard base64, newer keys use base64url, so both alphabets are normalized to base64url before decoding.
       base64UrlKey = decodedAccessKey.privateKey.tr('+/', '-_').delete('=')
