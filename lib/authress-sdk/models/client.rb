@@ -17,13 +17,17 @@ module AuthressSdk
 
     attr_accessor :options
 
+    # The access keys that can verify tokens for this client, each with its signing algorithm.
+    attr_accessor :verification_keys
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
         :'client_id' => :'clientId',
         :'created_time' => :'createdTime',
         :'name' => :'name',
-        :'options' => :'options'
+        :'options' => :'options',
+        :'verification_keys' => :'verificationKeys'
       }
     end
 
@@ -33,7 +37,8 @@ module AuthressSdk
         :'client_id' => :'Object',
         :'created_time' => :'Object',
         :'name' => :'Object',
-        :'options' => :'Object'
+        :'options' => :'Object',
+        :'verification_keys' => :'Array<ClientAccessKey>'
       }
     end
 
@@ -73,6 +78,12 @@ module AuthressSdk
       if attributes.key?(:'options')
         self.options = attributes[:'options']
       end
+
+      if attributes.key?(:'verification_keys')
+        if (value = attributes[:'verification_keys']).is_a?(Array)
+          self.verification_keys = value
+        end
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -106,7 +117,8 @@ module AuthressSdk
           client_id == o.client_id &&
           created_time == o.created_time &&
           name == o.name &&
-          options == o.options
+          options == o.options &&
+          verification_keys == o.verification_keys
     end
 
     # @see the `==` method
@@ -118,7 +130,7 @@ module AuthressSdk
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [client_id, created_time, name, options].hash
+      [client_id, created_time, name, options, verification_keys].hash
     end
 
     # Builds the object from hash
