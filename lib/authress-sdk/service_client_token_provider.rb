@@ -63,15 +63,10 @@ module AuthressSdk
         raise Exception("Invalid Service Client Access Key")
       end
 
-      priv_pem = <<~EOF
-      -----BEGIN PRIVATE KEY-----
-      #{decodedAccessKey.privateKey}
-      -----END PRIVATE KEY-----
-      EOF
-
-      privateKey = OpenSSL::PKey.read(priv_pem)
-      result = Base64.encode64(privateKey.raw_private_key).tr('+/', '-_').delete('=')
-      private_key = Ed25519::SigningKey.new(Base64.decode64(result))
+      # Authress issues the key segment as standard base64, newer keys use base64url, so both alphabets are normalized to base64url before decoding.
+      base64UrlKey = decodedAccessKey.privateKey.tr('+/', '-_').delete('=')
+      pkcs8Der = Base64.urlsafe_decode64(base64UrlKey + '=' * (-base64UrlKey.length % 4))
+      private_key = Ed25519::SigningKey.new(OpenSSL::PKey.read(pkcs8Der).raw_private_key)
       
       token = JWT.encode(jwt, private_key, 'EdDSA', { typ: 'at+jwt', alg: 'EdDSA', kid: decodedAccessKey.keyId })
       @cachedKeyData = { token: token, expires: jwt['exp'] }

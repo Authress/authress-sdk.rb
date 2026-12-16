@@ -6,8 +6,7 @@ describe 'PQC phase 0 characterization of service client signing in the unmodifi
   fixture_client = fixtures['serviceClientAccessKey']
   fixed_now = Time.at(1767225600)
 
-  # The fixture access key cannot be signed with today (see its own example), so the signing output is pinned with the
-  # access key and public jwk that the existing service_client_token_provider_spec.rb already uses.
+  # The access key and public jwk that the existing service_client_token_provider_spec.rb already uses.
   signable_access_key = 'CLIENT.KEY.ACCOUNT.MC4CAQAwBQYDK2VwBCIEIDVjjrIVCH3dVRq4ixRzBwjVHSoB2QzZ2iJuHq1Wshwp'
   signable_public_jwk = { 'alg' => 'EdDSA', 'kty' => 'OKP', 'crv' => 'Ed25519', 'x' => 'JxtSC5tZZJuaW7Aeu5Kh_3tgCpPZRkHaaFyTj5sQ3KU' }
 
@@ -26,9 +25,32 @@ describe 'PQC phase 0 characterization of service client signing in the unmodifi
     allow(Time).to receive(:now).and_return(fixed_now)
   end
 
-  it '[will change in phase 1] cannot sign with the fixture access key because its raw key has base64 + and / characters that the SDK drops while re-encoding' do
-    provider = AuthressSdk::ServiceClientTokenProvider.new(fixture_client['accessKey'], fixtures['customDomain'])
-    expect(error_of { provider.get_token() }).to eq('ArgumentError: expected 32-byte String, got 31')
+  describe 'the fixture access key, whose seed re-encodes with base64 + and / characters' do
+    client_id, key_id, account_id, key_segment = fixture_client['accessKey'].split('.', 4)
+    pkcs8_der = Base64.strict_decode64(key_segment)
+
+    it 'has a key segment containing a character that differs between the base64 alphabets' do
+      expect(key_segment).to include('+')
+    end
+
+    {
+      'standard base64 with padding, as the server issues it' => Base64.strict_encode64(pkcs8_der),
+      'standard base64 without padding' => Base64.strict_encode64(pkcs8_der).delete('='),
+      'base64url with padding' => Base64.urlsafe_encode64(pkcs8_der),
+      'base64url without padding' => Base64.urlsafe_encode64(pkcs8_der, padding: false)
+    }.each do |encoding, encoded_key|
+      it "signs a token the fixture public jwk verifies when the key segment is #{encoding}" do
+        access_key = [client_id, key_id, account_id, encoded_key].join('.')
+        token = AuthressSdk::ServiceClientTokenProvider.new(access_key, fixtures['customDomain']).get_token()
+        decoded_payload, decoded_header = JWT.decode(token, JWT::JWK.new(fixture_client['publicJwk']).verify_key, true, { algorithm: 'EdDSA' })
+        expect(decoded_payload['sub']).to eq(fixture_client['clientId'])
+        expect(decoded_header['kid']).to eq(fixture_client['keyId'])
+      end
+    end
+  end
+
+  it 'with a private key segment that contains characters outside both base64 alphabets raises ArgumentError' do
+    expect(error_of { AuthressSdk::ServiceClientTokenProvider.new('sc_fixture.sc-ed-1.acc_fixture.not!base64', fixtures['customDomain']).get_token() }).to eq('ArgumentError: invalid base64')
   end
 
   describe 'a token signed with an access key whose raw key survives the re-encoding' do
