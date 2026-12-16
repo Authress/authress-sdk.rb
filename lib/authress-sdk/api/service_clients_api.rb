@@ -323,13 +323,14 @@ module AuthressSdk
       # HTTP header 'Accept' (if needed)
       header_params['Accept'] = @authress_client.select_header_accept(['application/links+json'])
       # HTTP header 'Content-Type'
-      header_params['Content-Type'] = @authress_client.select_header_content_type(['application/json']) unless opts[:client_access_key].nil?
+      request_body = access_key_request_body(opts[:client_access_key])
+      header_params['Content-Type'] = @authress_client.select_header_content_type(['application/json']) unless request_body.nil?
 
       # form parameters
       form_params = opts[:form_params] || {}
 
       # http body (model)
-      post_body = opts[:body] || @authress_client.object_to_http_body(opts[:client_access_key])
+      post_body = opts[:body] || @authress_client.object_to_http_body(request_body)
 
       return_type = opts[:return_type] || 'ClientAccessKey' 
 
@@ -410,6 +411,16 @@ module AuthressSdk
         @authress_client.config[:logger].debug "API called: ServiceClientsApi#update_client\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
       end
       return data, status_code, headers
+    end
+
+    private
+
+    # The API rejects any property other than publicKey and algorithm in the request, including the readOnly ones.
+    def access_key_request_body(client_access_key)
+      return nil if client_access_key.nil?
+      key = client_access_key.is_a?(Hash) ? ClientAccessKey.build_from_hash(client_access_key) : client_access_key
+      body = { :publicKey => key.public_key, :algorithm => key.algorithm }.compact
+      body.empty? ? nil : body
     end
   end
 end
