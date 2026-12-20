@@ -46,6 +46,7 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency 'omniauth-oauth2'
   s.add_runtime_dependency 'jwt', '>= 3.2'
   s.add_runtime_dependency 'jwt-eddsa'
+  s.add_runtime_dependency 'jwt-pq'
   s.add_runtime_dependency 'oauth2'
   s.add_runtime_dependency 'rbnacl'
   s.add_runtime_dependency 'openssl'

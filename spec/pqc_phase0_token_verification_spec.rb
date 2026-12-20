@@ -90,7 +90,7 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'validRS512With4096BitKey' => PQC_ACCEPTED_USER,
       'validRS256With2048BitKey' => PQC_ACCEPTED_USER,
       'validES256' => pqc_unsupported('ES256', 'EC'),
-      'validMlDsa44' => pqc_unsupported('ML-DSA-44', 'AKP'),
+      'validMlDsa44' => PQC_ACCEPTED_USER,
       'validEdDSAWhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
       'validRS512WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
       'validEdDSAWithAkpKeyInJwks' => PQC_ACCEPTED_USER,
@@ -108,8 +108,8 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'validES512' => PQC_ACCEPTED_USER,
       'validES384WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
       'validES512WhenJwkHasNoAlg' => PQC_ACCEPTED_USER,
-      'validMlDsa65' => pqc_unsupported('ML-DSA-65', 'AKP'),
-      'validMlDsa87' => pqc_unsupported('ML-DSA-87', 'AKP'),
+      'validMlDsa65' => PQC_ACCEPTED_USER,
+      'validMlDsa87' => PQC_ACCEPTED_USER,
       'validRS512With1024BitKey' => 'rejected AuthressSdk::TokenVerifier::TokenVerificationError: Unauthorized: RSA key size 1024 bits is outside 2048 to 8192',
       'validRS512With3072BitKey' => PQC_ACCEPTED_USER,
       'validRS512With8192BitKey' => PQC_ACCEPTED_USER,
@@ -117,7 +117,7 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
       'validRS256With3072BitKey' => PQC_ACCEPTED_USER
     }
 
-    defects = %w[validMlDsa44 validMlDsa65 validMlDsa87]
+    defects = []
 
     PQC_FIXTURES['tokens'].each do |name, entry|
       it pqc_description(name, defects) do
@@ -153,15 +153,15 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
     expected_outcomes = {
       'jwksAllWithAlg' => all_standard_keys,
       'jwksWithoutAlg' => all_standard_keys,
-      'jwksWithMlDsa44' => 'mldsa44-1=JWT::JWK::AKP',
-      'jwksWithMlDsa44AndEdDSA' => "mldsa44-1=JWT::JWK::AKP,#{all_standard_keys}",
+      'jwksWithMlDsa44' => 'mldsa44-1=JWT::PQ::JWK::AKP',
+      'jwksWithMlDsa44AndEdDSA' => "mldsa44-1=JWT::PQ::JWK::AKP,#{all_standard_keys}",
       'jwksWithUnknownKeyType' => all_standard_keys,
       'jwksWithNonStringMembers' => all_standard_keys,
       'serviceClientJwks' => 'sc-ed-1=JWT::EdDSA::JWK::OKP',
       'jwksEcWithAlg' => 'es384-1=JWT::JWK::EC,es512-1=JWT::JWK::EC',
       'jwksEcWithoutAlg' => 'es384-1=JWT::JWK::EC,es512-1=JWT::JWK::EC',
-      'jwksWithMlDsa65' => 'mldsa65-1=JWT::JWK::AKP',
-      'jwksWithMlDsa87' => 'mldsa87-1=JWT::JWK::AKP',
+      'jwksWithMlDsa65' => 'mldsa65-1=JWT::PQ::JWK::AKP',
+      'jwksWithMlDsa87' => 'mldsa87-1=JWT::PQ::JWK::AKP',
       'jwksRsaKeySizes' => 'rs512-1024=JWT::JWK::RSA,rs512-3072=JWT::JWK::RSA,rs512-8192=JWT::JWK::RSA,rs512-8200=JWT::JWK::RSA,rs256-3072=JWT::JWK::RSA'
     }
 

@@ -2,6 +2,8 @@ require 'base64'
 require 'uri'
 require 'json'
 require 'jwt'
+# jwt-pq verifies ML-DSA with its bundled liboqs, so it works on hosts whose OpenSSL is older than 3.5
+require 'jwt/pq'
 require 'erb'
 
 module AuthressSdk
@@ -97,7 +99,10 @@ module AuthressSdk
       'RS256' => { 'kty' => 'RSA', 'crv' => nil },
       'RS512' => { 'kty' => 'RSA', 'crv' => nil },
       'ES384' => { 'kty' => 'EC', 'crv' => 'P-384' },
-      'ES512' => { 'kty' => 'EC', 'crv' => 'P-521' }
+      'ES512' => { 'kty' => 'EC', 'crv' => 'P-521' },
+      'ML-DSA-44' => { 'kty' => 'AKP', 'crv' => nil },
+      'ML-DSA-65' => { 'kty' => 'AKP', 'crv' => nil },
+      'ML-DSA-87' => { 'kty' => 'AKP', 'crv' => nil }
     }.freeze
 
     # The algorithm always comes from the JWK, the token header never selects it. A JWK without an alg uses the Authress default for its key type.
