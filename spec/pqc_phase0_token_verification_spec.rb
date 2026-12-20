@@ -153,15 +153,15 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
     expected_outcomes = {
       'jwksAllWithAlg' => all_standard_keys,
       'jwksWithoutAlg' => all_standard_keys,
-      'jwksWithMlDsa44' => 'no keys',
-      'jwksWithMlDsa44AndEdDSA' => all_standard_keys,
+      'jwksWithMlDsa44' => 'mldsa44-1=JWT::JWK::AKP',
+      'jwksWithMlDsa44AndEdDSA' => "mldsa44-1=JWT::JWK::AKP,#{all_standard_keys}",
       'jwksWithUnknownKeyType' => all_standard_keys,
       'jwksWithNonStringMembers' => all_standard_keys,
       'serviceClientJwks' => 'sc-ed-1=JWT::EdDSA::JWK::OKP',
       'jwksEcWithAlg' => 'es384-1=JWT::JWK::EC,es512-1=JWT::JWK::EC',
       'jwksEcWithoutAlg' => 'es384-1=JWT::JWK::EC,es512-1=JWT::JWK::EC',
-      'jwksWithMlDsa65' => 'no keys',
-      'jwksWithMlDsa87' => 'no keys',
+      'jwksWithMlDsa65' => 'mldsa65-1=JWT::JWK::AKP',
+      'jwksWithMlDsa87' => 'mldsa87-1=JWT::JWK::AKP',
       'jwksRsaKeySizes' => 'rs512-1024=JWT::JWK::RSA,rs512-3072=JWT::JWK::RSA,rs512-8192=JWT::JWK::RSA,rs512-8200=JWT::JWK::RSA,rs256-3072=JWT::JWK::RSA'
     }
 
@@ -170,7 +170,7 @@ describe 'PQC phase 0 characterization of token verification in the unmodified S
     end
 
     PQC_FIXTURES['jwks'].each_key do |variant_name|
-      it pqc_description(variant_name, %w[jwksWithMlDsa44 jwksWithMlDsa44AndEdDSA jwksWithMlDsa65 jwksWithMlDsa87]) do
+      it pqc_description(variant_name, []) do
         expect(pqc_outcome_of_jwk_set(variant_name)).to eq(expected_outcomes.fetch(variant_name))
       end
     end
