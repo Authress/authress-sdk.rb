@@ -3,6 +3,7 @@ require 'json'
 require 'logger'
 require 'uri'
 require 'jwt/eddsa'
+require 'jwt/pq'
 
 module AuthressSdk
   class ServiceClientTokenProvider    
@@ -31,6 +32,25 @@ module AuthressSdk
     def get_issuer(unsanitizedAuthressCustomDomain, decodedAccessKey)
       authressCustomDomain = sanitizeUrl(unsanitizedAuthressCustomDomain).gsub(/\/+$/, '')
       return "#{authressCustomDomain}/v1/clients/#{decodedAccessKey.clientId}"
+    end
+
+    ML_DSA_44_ACCESS_KEY_PREFIX = 'mldsa44-'
+
+    # Authress issues the key segment as standard base64, newer keys use base64url, so both alphabets are normalized to base64url before decoding.
+    def decode_either_base64_alphabet(value)
+      base64UrlValue = value.tr('+/', '-_').delete('=')
+      Base64.urlsafe_decode64(base64UrlValue + '=' * (-base64UrlValue.length % 4))
+    end
+
+    def signing_key(private_key_segment)
+      unless private_key_segment.start_with?(ML_DSA_44_ACCESS_KEY_PREFIX)
+        return ['EdDSA', Ed25519::SigningKey.new(OpenSSL::PKey.read(decode_either_base64_alphabet(private_key_segment)).raw_private_key)]
+      end
+      seed = decode_either_base64_alphabet(private_key_segment.delete_prefix(ML_DSA_44_ACCESS_KEY_PREFIX))
+      if seed.bytesize != 32
+        raise ArgumentError, "The ML-DSA-44 access key seed must be 32 bytes, it is #{seed.bytesize}"
+      end
+      ['ML-DSA-44', JWT::PQ::Key.from_seed(:ml_dsa_44, seed)]
     end
 
     def get_token()
@@ -63,12 +83,8 @@ module AuthressSdk
         scope: 'openid'
       }
 
-      # Authress issues the key segment as standard base64, newer keys use base64url, so both alphabets are normalized to base64url before decoding.
-      base64UrlKey = decodedAccessKey.privateKey.tr('+/', '-_').delete('=')
-      pkcs8Der = Base64.urlsafe_decode64(base64UrlKey + '=' * (-base64UrlKey.length % 4))
-      private_key = Ed25519::SigningKey.new(OpenSSL::PKey.read(pkcs8Der).raw_private_key)
-      
-      token = JWT.encode(jwt, private_key, 'EdDSA', { typ: 'at+jwt', alg: 'EdDSA', kid: decodedAccessKey.keyId })
+      algorithm, private_key = signing_key(decodedAccessKey.privateKey)
+      token = JWT.encode(jwt, private_key, algorithm, { typ: 'at+jwt', alg: algorithm, kid: decodedAccessKey.keyId })
       @cachedKeyData = { token: token, expiresAtInSeconds: jwt[:exp] }
       return token
     end
