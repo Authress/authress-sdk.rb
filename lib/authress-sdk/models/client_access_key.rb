@@ -24,7 +24,7 @@ module AuthressSdk
     # Specify a public key on access key creation to bring your own private key. When left blank, Authress will automatically generate a private and public key pair and then return the private key as part of the request. This property holds the DER-encoded SPKI public key as a base64 string.
     attr_accessor :public_key
 
-    # The signing algorithm of the key. When specifying a `publicKey` this is optional, when it is not specified it is determined from the key: Ed25519 keys are EdDSA and RSA keys are RS512. Keys that Authress generates are always EdDSA.
+    # The signing algorithm of the key. Use `ML-DSA-44`, the post-quantum algorithm, for every new access key. When specifying a `publicKey` the algorithm is optional and is determined from the key: ML-DSA-44 keys are ML-DSA-44, Ed25519 keys are EdDSA, and RSA keys are RS512. When no `publicKey` is specified, Authress generates a key for the requested algorithm, `ML-DSA-44` or `EdDSA`. An ML-DSA-44 access key carries its private key as `mldsa44-` followed by the base64url encoded 32-byte seed, and requires an Authress SDK version that supports ML-DSA-44.
     attr_accessor :algorithm
 
     # Attribute mapping from ruby-style variable name to JSON key.
