@@ -5,14 +5,15 @@ require 'jwt'
 # jwt-pq verifies ML-DSA with its bundled liboqs, so it works on hosts whose OpenSSL is older than 3.5
 require 'jwt/pq'
 require 'erb'
+require 'authress-sdk/verification_key_cache'
 
 module AuthressSdk
   class TokenVerifier
    
-    attr_accessor :key_map
+    attr_reader :key_cache
 
     def initialize()
-      @key_map = {}
+      @key_cache = AuthressSdk::VerificationKeyCache.new
     end
     
     def verify_token(authressCustomDomain, token)
@@ -129,23 +130,18 @@ module AuthressSdk
     end
 
     def get_public_key(jwkKeyListUrl, kid)
-      hashKey = "#{jwkKeyListUrl}|#{kid}"
-
-      if @key_map[hashKey].nil?
-        @key_map[hashKey] = get_key_uncached(jwkKeyListUrl, kid)
+      key = @key_cache.get("#{jwkKeyListUrl}|#{kid}") { get_key_uncached(jwkKeyListUrl, kid) }
+      if key.nil?
+        raise TokenVerificationError.new("Unauthorized: KID was not found in the list of valid JWKs: #{kid}")
       end
 
-      begin
-        key = @key_map[hashKey]
-        return key
-      rescue
-        @key_map[hashKey] = get_key_uncached(jwkKeyListUrl, kid)
-        return @key_map[hashKey]
-      end
+      key
     end
 
     def get_key_uncached(jwkKeyListUrl, kid)
       response = Typhoeus::Request.new(jwkKeyListUrl.to_s, { :method => :get, :ssl_verifypeer => true, :ssl_verifyhost => 2, :verbose => false }).run
+      # A deleted service client or a deleted account has no JWKS, which is the same answer as a key that does not exist.
+      return nil if response.code == 404
       unless response.success?
         raise TokenVerificationError.new("Unauthorized: Failed to fetch jwks from: #{jwkKeyListUrl}")
       end
@@ -158,12 +154,7 @@ module AuthressSdk
 
       keys = jwks.is_a?(Hash) && jwks['keys'].is_a?(Array) ? jwks['keys'] : []
       # Authress adds new key types to the JWKS over time, so only the entry matching the kid is ever interpreted.
-      key = keys.find { |entry| entry.is_a?(Hash) && entry['kid'].is_a?(String) && entry['kid'] == kid }
-      if key
-        return key
-      end
-
-      raise TokenVerificationError.new("Unauthorized: KID was not found in the list of valid JWKs: #{kid}")
+      keys.find { |entry| entry.is_a?(Hash) && entry['kid'].is_a?(String) && entry['kid'] == kid }
     end
 
     class TokenVerificationError < StandardError
