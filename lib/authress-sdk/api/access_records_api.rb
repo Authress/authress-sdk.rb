@@ -205,7 +205,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'invite_id' when calling AccessRecordsApi.delete_invite"
       end
       # resource path
-      local_var_path = '/v1/invites/{inviteId}'.sub('{' + 'inviteId' + '}', invite_id.to_s)
+      local_var_path = '/v1/invites/{inviteId}'.sub('{' + 'inviteId' + '}', ERB::Util.url_encode(invite_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -259,7 +259,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'record_id' when calling AccessRecordsApi.delete_record"
       end
       # resource path
-      local_var_path = '/v1/records/{recordId}'.sub('{' + 'recordId' + '}', record_id.to_s)
+      local_var_path = '/v1/records/{recordId}'.sub('{' + 'recordId' + '}', ERB::Util.url_encode(record_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -313,7 +313,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'record_id' when calling AccessRecordsApi.get_record"
       end
       # resource path
-      local_var_path = '/v1/records/{recordId}'.sub('{' + 'recordId' + '}', record_id.to_s)
+      local_var_path = '/v1/records/{recordId}'.sub('{' + 'recordId' + '}', ERB::Util.url_encode(record_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -434,7 +434,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'invite_id' when calling AccessRecordsApi.respond_to_invite"
       end
       # resource path
-      local_var_path = '/v1/invites/{inviteId}'.sub('{' + 'inviteId' + '}', invite_id.to_s)
+      local_var_path = '/v1/invites/{inviteId}'.sub('{' + 'inviteId' + '}', ERB::Util.url_encode(invite_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -496,7 +496,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'record_id' when calling AccessRecordsApi.update_record"
       end
       # resource path
-      local_var_path = '/v1/records/{recordId}'.sub('{' + 'recordId' + '}', record_id.to_s)
+      local_var_path = '/v1/records/{recordId}'.sub('{' + 'recordId' + '}', ERB::Util.url_encode(record_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

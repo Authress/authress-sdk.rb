@@ -39,7 +39,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'resource_uri' when calling MetadataApi.get_user_metadata"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/metadata'.sub('{' + 'userId' + '}', user_id.to_s).sub('{' + 'resourceUri' + '}', resource_uri.to_s)
+      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/metadata'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s)).sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -107,7 +107,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'resource_uri' when calling MetadataApi.update_user_metadata"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/metadata'.sub('{' + 'userId' + '}', user_id.to_s).sub('{' + 'resourceUri' + '}', resource_uri.to_s)
+      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/metadata'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s)).sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

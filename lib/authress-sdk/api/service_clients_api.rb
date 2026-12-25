@@ -97,7 +97,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'key_id' when calling ServiceClientsApi.delete_access_key"
       end
       # resource path
-      local_var_path = '/v1/clients/{clientId}/access-keys/{keyId}'.sub('{' + 'clientId' + '}', client_id.to_s).sub('{' + 'keyId' + '}', key_id.to_s)
+      local_var_path = '/v1/clients/{clientId}/access-keys/{keyId}'.sub('{' + 'clientId' + '}', ERB::Util.url_encode(client_id.to_s)).sub('{' + 'keyId' + '}', ERB::Util.url_encode(key_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -151,7 +151,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'client_id' when calling ServiceClientsApi.delete_client"
       end
       # resource path
-      local_var_path = '/v1/clients/{clientId}'.sub('{' + 'clientId' + '}', client_id.to_s)
+      local_var_path = '/v1/clients/{clientId}'.sub('{' + 'clientId' + '}', ERB::Util.url_encode(client_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -205,7 +205,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'client_id' when calling ServiceClientsApi.get_client"
       end
       # resource path
-      local_var_path = '/v1/clients/{clientId}'.sub('{' + 'clientId' + '}', client_id.to_s)
+      local_var_path = '/v1/clients/{clientId}'.sub('{' + 'clientId' + '}', ERB::Util.url_encode(client_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -313,7 +313,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'client_id' when calling ServiceClientsApi.request_access_key"
       end
       # resource path
-      local_var_path = '/v1/clients/{clientId}/access-keys'.sub('{' + 'clientId' + '}', client_id.to_s)
+      local_var_path = '/v1/clients/{clientId}/access-keys'.sub('{' + 'clientId' + '}', ERB::Util.url_encode(client_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -378,7 +378,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'client_id' when calling ServiceClientsApi.update_client"
       end
       # resource path
-      local_var_path = '/v1/clients/{clientId}'.sub('{' + 'clientId' + '}', client_id.to_s)
+      local_var_path = '/v1/clients/{clientId}'.sub('{' + 'clientId' + '}', ERB::Util.url_encode(client_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

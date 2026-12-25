@@ -34,7 +34,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'user_id' when calling UsersApi.get_user"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}'.sub('{' + 'userId' + '}', user_id.to_s)
+      local_var_path = '/v1/users/{userId}'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

@@ -33,7 +33,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'resource_uri' when calling ResourcePermissionsApi.get_resource_permissions"
       end
       # resource path
-      local_var_path = '/v1/resources/{resourceUri}'.sub('{' + 'resourceUri' + '}', resource_uri.to_s)
+      local_var_path = '/v1/resources/{resourceUri}'.sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -93,7 +93,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'resource_uri' when calling ResourcePermissionsApi.get_resource_users"
       end
       # resource path
-      local_var_path = '/v1/resources/{resourceUri}/users'.sub('{' + 'resourceUri' + '}', resource_uri.to_s)
+      local_var_path = '/v1/resources/{resourceUri}/users'.sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -207,7 +207,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'resource_uri' when calling ResourcePermissionsApi.update_resource_permissions"
       end
       # resource path
-      local_var_path = '/v1/resources/{resourceUri}'.sub('{' + 'resourceUri' + '}', resource_uri.to_s)
+      local_var_path = '/v1/resources/{resourceUri}'.sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

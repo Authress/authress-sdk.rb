@@ -33,7 +33,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'account_id' when calling AccountsApi.get_account"
       end
       # resource path
-      local_var_path = '/v1/accounts/{accountId}'.sub('{' + 'accountId' + '}', account_id.to_s)
+      local_var_path = '/v1/accounts/{accountId}'.sub('{' + 'accountId' + '}', ERB::Util.url_encode(account_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

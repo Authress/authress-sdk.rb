@@ -91,7 +91,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'role_id' when calling RolesApi.delete_role"
       end
       # resource path
-      local_var_path = '/v1/roles/{roleId}'.sub('{' + 'roleId' + '}', role_id.to_s)
+      local_var_path = '/v1/roles/{roleId}'.sub('{' + 'roleId' + '}', ERB::Util.url_encode(role_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -145,7 +145,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'role_id' when calling RolesApi.get_role"
       end
       # resource path
-      local_var_path = '/v1/roles/{roleId}'.sub('{' + 'roleId' + '}', role_id.to_s)
+      local_var_path = '/v1/roles/{roleId}'.sub('{' + 'roleId' + '}', ERB::Util.url_encode(role_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -207,7 +207,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'role_id' when calling RolesApi.update_role"
       end
       # resource path
-      local_var_path = '/v1/roles/{roleId}'.sub('{' + 'roleId' + '}', role_id.to_s)
+      local_var_path = '/v1/roles/{roleId}'.sub('{' + 'roleId' + '}', ERB::Util.url_encode(role_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}

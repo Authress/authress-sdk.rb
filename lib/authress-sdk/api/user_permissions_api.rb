@@ -45,7 +45,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'permission' when calling UserPermissionsApi.authorize_user"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/permissions/{permission}'.sub('{' + 'userId' + '}', user_id.to_s).sub('{' + 'resourceUri' + '}', resource_uri.to_s).sub('{' + 'permission' + '}', permission.to_s)
+      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/permissions/{permission}'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s)).sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s)).sub('{' + 'permission' + '}', ERB::Util.url_encode(permission.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -105,7 +105,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'token_id' when calling UserPermissionsApi.disable_user_token"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/tokens/{tokenId}'.sub('{' + 'userId' + '}', user_id.to_s).sub('{' + 'tokenId' + '}', token_id.to_s)
+      local_var_path = '/v1/users/{userId}/tokens/{tokenId}'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s)).sub('{' + 'tokenId' + '}', ERB::Util.url_encode(token_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -165,7 +165,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'resource_uri' when calling UserPermissionsApi.get_user_permissions_for_resource"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/permissions'.sub('{' + 'userId' + '}', user_id.to_s).sub('{' + 'resourceUri' + '}', resource_uri.to_s)
+      local_var_path = '/v1/users/{userId}/resources/{resourceUri}/permissions'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s)).sub('{' + 'resourceUri' + '}', ERB::Util.url_encode(resource_uri.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -229,7 +229,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'user_id' when calling UserPermissionsApi.get_user_resources"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/resources'.sub('{' + 'userId' + '}', user_id.to_s)
+      local_var_path = '/v1/users/{userId}/resources'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
@@ -295,7 +295,7 @@ module AuthressSdk
         fail ArgumentError, "Missing the required parameter 'user_id' when calling UserPermissionsApi.request_user_token"
       end
       # resource path
-      local_var_path = '/v1/users/{userId}/tokens'.sub('{' + 'userId' + '}', user_id.to_s)
+      local_var_path = '/v1/users/{userId}/tokens'.sub('{' + 'userId' + '}', ERB::Util.url_encode(user_id.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
